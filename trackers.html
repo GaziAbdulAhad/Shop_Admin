@@ -43,6 +43,7 @@
       <button class="chip" data-panel="suppliers" role="tab" aria-selected="false" aria-pressed="false">🏭 সাপ্লায়ার</button>
       <button class="chip" data-panel="packaging" role="tab" aria-selected="false" aria-pressed="false">🎁 প্যাকেজিং</button>
       <button class="chip" data-panel="settings" role="tab" aria-selected="false" aria-pressed="false">⚙️ মার্জিন সেটিংস</button>
+      <button class="chip" data-panel="pricing" role="tab" aria-selected="false" aria-pressed="false">🧮 প্রাইস ক্যালকুলেটর</button>
     </div>
 
     <!-- ═══ STOCK ═══ -->
@@ -148,8 +149,44 @@
         </div>
       </div>
     </section>
-  </main>
-</div>
+
+    <!-- ═══ SMART PRICING CALCULATOR ═══ -->
+    <section class="panel" id="panel-pricing" role="tabpanel" hidden>
+      <div class="grid-2">
+        <div class="card card-pad">
+          <h2>🧮 স্মার্ট সেলিং প্রাইস ক্যালকুলেটর</h2>
+          <p class="hint" style="margin-bottom:.6rem">প্রতিটি খরচ যোগ করুন — শেষে নিও না হওয়া সেলিং প্রাইস বের হবে</p>
+          <form id="priceForm">
+            <div class="field"><label for="pcBuy">১. প্রোডাক্টের কেনা দাম (৳) <span class="req">*</span></label><input class="input" id="pcBuy" type="number" min="0" inputmode="numeric" placeholder="যেমন: 560" required></div>
+            <div class="field"><label for="pcExtra">বাড়তি আনার খরচ — ভ্যান/শিপিং (৳)</label><input class="input" id="pcExtra" type="number" min="0" inputmode="numeric" placeholder="যেমন: 20"></div>
+            <div class="field"><label for="pcPack">২. প্যাকেজিং খরচ (৳)</label><input class="input" id="pcPack" type="number" min="0" inputmode="numeric" placeholder="যেমন: 20"></div>
+            <div class="two">
+              <div class="field" style="margin-bottom:0"><label for="pcShip">নিজের ডেলিভারি খরচ (৳)</label><input class="input" id="pcShip" type="number" min="0" inputmode="numeric" placeholder="25"></div>
+              <div class="field" style="margin-bottom:0"><label for="pcCod">COD/পেমেন্ট চার্জ (৳)</label><input class="input" id="pcCod" type="number" min="0" inputmode="numeric" placeholder="10"></div>
+            </div>
+            <div class="field" style="margin-top:.75rem"><label for="pcOther">৩. অন্যান্য খরচ — স্টাফ/ওয়েবসাইট (৳)</label><input class="input" id="pcOther" type="number" min="0" inputmode="numeric" placeholder="যেমন: 15"></div>
+            <div class="two">
+              <div class="field" style="margin-bottom:0"><label for="pcAd">৪. মার্কেটিং খরচ/অর্ডার (৳)</label><input class="input" id="pcAd" type="number" min="0" inputmode="numeric" placeholder="যেমন: 90"></div>
+              <div class="field" style="margin-bottom:0"><label for="pcReturn">রিটার্ন ক্ষতি/অর্ডার (৳)</label><input class="input" id="pcReturn" type="number" min="0" inputmode="numeric" placeholder="যেমন: 10"></div>
+            </div>
+            <div class="field" style="margin-top:.75rem"><label for="pcMargin">৫. নেট প্রফিট মার্জিন (%) <span class="req">*</span></label><input class="input" id="pcMargin" type="number" min="1" max="95" inputmode="numeric" value="25" required><span class="hint">২০–৩০% রাখা ভালো নতুন বিজনেসে</span></div>
+            <div class="field"><label for="pcComp">৬. কম্পিটিটর প্রাইস (৳) — ঐচ্ছিক</label><input class="input" id="pcComp" type="number" min="0" inputmode="numeric" placeholder="বাজারে কত বিক্রি করছে"></div>
+          </form>
+        </div>
+
+        <div class="card card-pad" id="priceResult" style="position:sticky;top:12px;align-self:start">
+          <h2>📊 আপনার হিসাব</h2>
+          <div id="priceBreakdown" style="display:grid;gap:.35rem;font-size:.9rem;margin:.5rem 0"></div>
+          <div style="background:var(--ivory);border-radius:14px;padding:1rem;margin:.6rem 0;text-align:center;border:2px solid var(--gold-deep)">
+            <span class="hint">স্মার্ট সেলিং প্রাইস</span>
+            <div style="font-size:2.2rem;font-weight:800;color:var(--purple);letter-spacing:.02em" id="pcSelling">—</div>
+            <span class="hint" id="pcProfitLine">—</span>
+          </div>
+          <div id="pcCompare" class="hint" style="margin-top:.4rem"></div>
+          <p class="hint" style="margin-top:.6rem;font-size:.78rem">💡 মার্জিন সবসময় সেলিং প্রাইজের ওপর হিসাব হয় — খরচে শুধু % যোগ করলে কম মার্জিন হয়।</p>
+        </div>
+      </div>
+    </section>
 
 <script src="assets/js/admin.js"></script>
 <script>
@@ -269,6 +306,52 @@ $('#packList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del-pk]');
   if (del) { if (!(await confirmBox('এই প্যাকেজিং আইটেম মুছে ফেলবেন?'))) return; await Biz.removePackaging(del.dataset.delPk); renderPackaging(); }
 });
+
+/* ═══ SMART PRICE CALCULATOR ═══ */
+function calcPrice() {
+  const n = id => Number($(id).value) || 0;
+  const buy = n('#pcBuy'), extra = n('#pcExtra'), pack = n('#pcPack'), ship = n('#pcShip'),
+        cod = n('#pcCod'), other = n('#pcOther'), ad = n('#pcAd'), ret = n('#pcReturn'),
+        margin = n('#pcMargin'), comp = n('#pcComp');
+  const realCost = buy + extra;                  /* আসল কেনা দাম */
+  const totalCost = realCost + pack + ship + cod + other + ad + ret;  /* মোট খরচ */
+  const rows = [
+    ['প্রোডাক্ট কেনা দাম', buy],
+    ['আনার বাড়তি খরচ', extra],
+    ['আসল কেনা দাম', realCost],
+    ['প্যাকেজিং', pack],
+    ['নিজের ডেলিভারি খরচ', ship],
+    ['COD/পেমেন্ট চার্জ', cod],
+    ['অন্যান্য খরচ', other],
+    ['মার্কেটিং খরচ', ad],
+    ['রিটার্ন ক্ষতি', ret]
+  ];
+  $('#priceBreakdown').innerHTML = rows.map((r, i) =>
+    `<div style="display:flex;justify-content:space-between;${r[0] === 'আসল কেনা দাম' ? 'border-top:1px solid var(--soft-gray);padding-top:.3rem;font-weight:700' : ''}"><span class="hint">${esc(r[0])}</span><b>${taka(r[1])}</b></div>`
+  ).join('') +
+    `<div style="display:flex;justify-content:space-between;border-top:2px solid var(--gold-deep);padding-top:.35rem;font-weight:800;color:var(--purple)"><span>মোট খরচ</span><b>${taka(totalCost)}</b></div>`;
+
+  if (margin >= 1 && totalCost > 0) {
+    const selling = Math.ceil(totalCost / (1 - margin / 100));   /* স্মার্ট ফর্মুলা */
+    const profit = selling - totalCost;
+    $('#pcSelling').textContent = taka(selling);
+    $('#pcProfitLine').textContent = `প্রতি পিসে নেট লাভ ${taka(profit)} (${margin}%)`;
+    if (comp > 0) {
+      const diff = selling - comp;
+      $('#pcCompare').innerHTML = diff > 0
+        ? `⚠️ কম্পিটিটর ${taka(comp)}-এ বেচছে — আপনি ${taka(diff)} বেশি নিচ্ছেন। আলাদা ভ্যালু (কোয়ালিটি/ওয়ারেন্টি/কম্বো) দিন বা দাম কমান।`
+        : diff < 0
+          ? `✅ কম্পিটিটর ${taka(comp)}-এ বেচছে — আপনি ${taka(-diff)} কমে আছেন, প্রতিযোগিতায় এগিয়ে।`
+          : `✅ কম্পিটিটরের সমান দামে আছেন।`;
+    } else { $('#pcCompare').textContent = ''; }
+  } else {
+    $('#pcSelling').textContent = '—';
+    $('#pcProfitLine').textContent = totalCost > 0 ? 'মার্জিন ১% এর বেশি দিন' : 'খরচ লিখুন';
+    $('#pcCompare').textContent = '';
+  }
+}
+$('#priceForm').addEventListener('input', calcPrice);
+calcPrice();
 
 /* ═══ SETTINGS ═══ */
 function loadSettings() {

@@ -8,7 +8,7 @@
 const ADM = (() => {
   /* Backend: same Apps Script deployment the original admin used */
   const API_URL = 'https://script.google.com/macros/s/AKfycbxes2VIt7mG_dIT2BMDbxZL1mJd1_pqu3qDCsXIV9S5Bpf89wulIYIrdV0nxKFNUDif/exec';
-  const SITE_BASE = 'https://gaziabdulahad.github.io/Shop/';   // live customer site (update when ARIFAH goes live)
+  const SITE_BASE = 'https://arifah-fashion.netlify.app';   // live customer site (update when ARIFAH goes live)
   const $  = (s, c) => (c || document).querySelector(s);
   const $$ = (s, c) => [...(c || document).querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
